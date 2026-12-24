@@ -115,6 +115,60 @@ The script checks:
   dimensions match COCO metadata;
 - a labeled visualization is saved to `results/dataset_verification.png`.
 
+### Phase 2: oracle scene graphs
+
+Build, validate, and visualize oracle graphs for five COCO validation images:
+
+```bash
+.venv/bin/python -m src.run_oracle_pipeline \
+  --num-images 5 \
+  --min-objects 2 \
+  --max-objects 6
+```
+
+The command selects five validation images with 2–6 target-category objects
+(`person`, `chair`, `dining table`), skips `iscrowd=1` annotations, and writes
+one two-panel figure per image to `results/oracle_<image_id>.png` plus
+`results/oracle_summary.json`. Use `--require-all-categories` to require all
+three target categories in every selected image. All four spatial thresholds
+can be overridden with `--left-margin`, `--above-margin`,
+`--overlap-threshold`, and `--overlap-margin`.
+
+The Phase 2 modules are:
+
+- `src/load_coco.py`: filtered COCO validation loader and box/image dataclasses.
+- `src/spatial_rules.py`: center/IoU geometry and spatial-relation rules.
+- `src/build_graph.py`: oracle directed-graph construction and validation.
+- `src/visualize.py`: ground-truth boxes and oracle-graph rendering.
+- `src/run_oracle_pipeline.py`: five-image execution and JSON summary writer.
+
+Each graph is an `nx.DiGraph`: nodes are local object ids (`0..N-1`) carrying
+the COCO `annotation_id`, category, and bounding box; directed edges carry the
+relationship label, the list of relations on that edge, and pairwise IoU.
+Ambiguous pairs are recorded under `graph.graph["ambiguous"]` and no edge is
+created.
+
+#### Spatial rule definitions
+
+For a box `(x1, y1, x2, y2)` in pixel coordinates, the center is
+`((x1 + x2) / 2, (y1 + y2) / 2)` and the image origin is top-left (so `y`
+grows downward). With image size `(W, H)` and defaults
+`left_margin=0.05`, `above_margin=0.05`, `overlap_threshold=0.10`, and
+`overlap_margin=0.02`:
+
+- `left_of(A, B)` (`A -> B`): holds when
+  `cx_B - cx_A > left_margin * W`; ambiguous when
+  `|cx_B - cx_A| <= left_margin * W`.
+- `above(A, B)` (`A -> B`): holds when
+  `cy_B - cy_A > above_margin * H`; ambiguous when
+  `|cy_B - cy_A| <= above_margin * H`.
+- `overlap(A, B)` (symmetric): using
+  `IoU = area(A ∩ B) / area(A ∪ B)`, holds when
+  `IoU >= overlap_threshold + overlap_margin`, is ambiguous in
+  `[overlap_threshold - overlap_margin, overlap_threshold + overlap_margin)`
+  when the margin is positive, and is stored as edges in both directions when
+  true. With a zero margin it holds when `IoU >= overlap_threshold`.
+
 ## Repository layout
 
 ```text
@@ -122,9 +176,16 @@ The script checks:
 ├── .gitignore
 ├── README.md
 ├── requirements.txt
-└── scripts
-    ├── check_env.py        # PyTorch / torchvision / CUDA / pycocotools check
-    └── verify_dataset.py   # COCO 2017 verification and visualization
+├── scripts
+│   ├── check_env.py        # PyTorch / torchvision / CUDA / pycocotools check
+│   └── verify_dataset.py   # COCO 2017 verification and visualization
+└── src
+    ├── __init__.py
+    ├── load_coco.py          # COCO validation loader
+    ├── spatial_rules.py      # Spatial relation math and rules
+    ├── build_graph.py        # Oracle graph construction/validation
+    ├── visualize.py          # Oracle graph visualization
+    └── run_oracle_pipeline.py # Phase 2 five-image runner
 ```
 
 ## Notes
