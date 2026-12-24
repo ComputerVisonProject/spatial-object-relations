@@ -1,0 +1,30 @@
+# Dataset
+data/
+
+# Model weights and checkpoints
+models/
+*.pth
+*.pt
+*.ckpt
+
+# Local environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Generated results
+results/
+
+# Local configuration
+.env
+
+# Project instructions
+prompt.md
+
+# OS files
+.DS_Store
+Thumbs.db

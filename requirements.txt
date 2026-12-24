@@ -1,0 +1,11 @@
+torch
+torchvision
+pycocotools
+numpy
+pandas
+matplotlib
+networkx
+opencv-python
+Pillow
+tqdm
+jupyter
